@@ -147,11 +147,15 @@ for i in range(nt):
 t = np.zeros(nt)
 for i in range(nt):
     t[i] = i+1
-#Question 6.b) Streamwise velocity evolution in all streamwise position
-u_evo_all = np.zeros(nt)
+#Streamwise velocity averaged in all streamwise position
+u_evo_all = np.zeros(nt) 
 all_streamwise = np.mean(u, axis=1)
 for i in range(nt):
     u_evo_all[i] = np.mean(all_streamwise[int(np.ceil(0.05*ny)),0:i+1])
+#Question 6.b) Streamwise velocity variance profile in a fixed location:
+u_var_evo = u_var[:,int(np.ceil(0.05*nx))]
+#Streamwise velocity variance profile averaged in all streamwise position
+u_var_evo_all = np.mean(u_var, axis=1)
 #Question 6.c) Discussed at the final document
 #Question 6.d) Explained at the final document
 
@@ -317,14 +321,14 @@ plt.show()
 
 #3.a) Reynolds stresses components
 plt.plot(yplus, Re_u, color='k', label="<u'^2>/(u*^2)", marker='.')
-plt.plot(yplus, Re_v, color='b', label="<v'^2>/(v*^2)", marker='.')
+plt.plot(yplus, Re_v, color='b', label="<v'^2>/(u*^2)", marker='.')
 plt.plot(yplus, Re_uv_b, color='r', label="<u'v'>/(u*^2), bottom", marker='.')
 plt.plot(yplus, Re_uv_t, color='m', label="<u'v'>/(u*^2), top", marker='.')
 plt.plot(yplus, ref, color='gray', linestyle='--')
 plt.ylim(-1,8)
 plt.xlim(0,400)
 plt.xlabel('y+')
-plt.ylabel('U+')
+plt.ylabel("<ui'uj'>/(u*^2)")
 plt.legend()
 plt.title('Reynolds stresses components')
 
@@ -429,16 +433,26 @@ print()
 
 #5.d) Solved in the previous questions
 
-#6.a) Mean streamwise velocity evolution in a fixed location, plotted with 6.b)
-#6.b) Comparison to averaging over all streamwise positions
+#6.a) Mean streamwise velocity evolution in a fixed location compared to average in streamwise direction
 plt.figure(figsize=(8,4))
-plt.plot(t, u_evo_all, color='r', linestyle='--', label=f'<u> averaged in x and y = {y[int(np.ceil(0.05*ny))]:.3f} m')
+plt.plot(t, u_evo_all, color='r', linestyle='--', label=f'<u> averaged in x and y = {y[int(np.ceil(0.05*ny))]:.5f} m')
 plt.plot(t, u_evo, color='k', label=f'<u> in x = {x[int(np.ceil(0.05*nx))]:.3f} m and y = {y[int(np.ceil(0.05*ny))]:.5f} m')
 plt.xlabel('Samples used')
 plt.ylabel('<u> [m/s]')
 plt.ylim(0.0, max(np.max(u_evo),np.max(u_evo_all)))
 plt.title(f'<u> evolution with time for x = {x[int(np.ceil(0.05*nx))]:.3f} m and y = {y[int(np.ceil(0.05*ny))]:.5f} m\nin comparison to all streamwise positions averaged')
 plt.legend(loc='lower right')
+plt.show()
+print()
+
+#6.b) Streamwise velocity variance profile in a fixed location compared to average in streamwise direction
+plt.figure(figsize=(8,4))
+plt.plot(u_var_evo_all, y, color='r', linestyle='--', label=f"<u'^2> averaged in x")
+plt.plot(u_var_evo, y, color='k', label=f"<u'^2> in x = {x[int(np.ceil(0.05*nx))]:.3f}")
+plt.xlabel("<u'^2> [m^2/s^2]")
+plt.ylabel('y [m]')
+plt.title(f"Comparison between <u'^2> profile in x = {x[int(np.ceil(0.05*nx))]:.4f}\nto averaged in all streamwise positions")
+plt.legend()
 plt.show()
 print()
 
