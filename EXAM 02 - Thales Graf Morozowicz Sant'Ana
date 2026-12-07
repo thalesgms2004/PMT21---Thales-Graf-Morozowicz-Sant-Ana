@@ -1,0 +1,446 @@
+#PMT21 - Fundamentals and Modeling of Turbulent Flows
+#Student Thales Graf Morozowicz Sant'Ana
+#EXAM 02 - 11/17/26
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+#Numerical parameters:
+nx = 32 # case 10
+ny = 48 # case 10
+nt = 768 # case 10
+x = np.zeros(nx)
+y = np.zeros(ny)
+u = np.zeros((ny,nx,nt))
+v = np.zeros((ny,nx,nt))
+x_index = 0
+y_index = 0
+t_index = 0
+
+#Flow parameters:
+Re = 500 #[-]
+h = 0.010 #[m]
+vi = 1.00e-6 #[m^2/s]
+L = 8*h #[m]
+dt = 0.002 #[s]
+
+#Opend and close file safely:
+with open('PMT21_Case_10_Retau_500_FINAL.txt', 'r') as data: # case 10
+    print("File opened")
+    #Scan each line of the file:
+    for line in data:
+        #Clean lines:
+        cline = line.strip()
+        #Empty lines return false, so:
+        if not cline or cline.startswith('#'):
+            continue
+        #Split lines:
+        column = cline.split()
+        #Store the values, adjusting to x[m] x y[m] in x and y axis:
+        x[x_index] = float(column[0])
+        y[ny-1-y_index] = float(column[1])
+        u[ny-1-y_index, x_index, t_index] = float(column[2])
+        v[ny-1-y_index, x_index, t_index] = float(column[3])
+        x_index = x_index + 1
+        if x_index == nx:
+            x_index = 0
+            y_index = y_index + 1
+            if y_index == ny:
+                x_index = 0
+                y_index = 0
+                t_index = t_index + 1
+#Guarantee that the file was safely closed:
+print("File closed")
+
+#Question 1.a) Time-averaged velocity components
+av_u = np.mean(u, axis=2)
+av_v = np.mean(v, axis=2)
+#Question 1.b) Instantaneous velocity fluctuations
+uf = u - av_u[:,:,np.newaxis]
+vf = v - av_v[:,:,np.newaxis]
+#Question 1.c) Second-order statistics
+u_var = np.mean(uf*uf, axis=2)
+v_var = np.mean(vf*vf, axis=2)
+uv_cov = np.mean(uf*vf, axis=2)
+#Question 1.d) Already answered by the previous ones
+#Question 1.e) Check that <u'> = <v'> = 0
+uf_mean = np.mean(uf)
+vf_mean = np.mean(vf)
+
+#Question 2.a) Mean velicity profile U(y)
+uy = np.mean(av_u, axis=1)
+#Question 2.b) Friction velocity u*
+u_fr = Re*vi/h
+#Question 2.c) Dimensionless wall coordinates
+Uplus = np.zeros(ny//2)
+for i in range(ny//2):
+    Uplus[i] = uy[i]/u_fr
+dw = np.zeros(ny//2)
+for i in range(ny//2):
+    dw[i] = h - abs(y[i])
+yplus = np.zeros(ny//2)
+for i in range(ny//2):
+    yplus[i] = dw[i]*u_fr/vi
+#Question 2.d) Viscous sublayer and log law
+vsc_sbl = yplus.copy()
+for i in range(ny//2): #To end the plot at y+ = 30
+    if vsc_sbl[i] > 30:
+        vsc_sbl[i] = np.nan
+log_law = np.zeros(ny//2)
+for i in range(ny//2): #To start the plot from y+ = 5
+    if yplus[i] == 0:
+        log_law[i] = np.nan
+    elif np.exp((Uplus[i]-5.2)*0.41) < 5:
+        log_law[i] = np.nan
+    else:
+        log_law[i] = (1/0.41)*np.log(yplus[i])+5.2
+
+#Question 3.a) Reynolds stresses components
+Re_u = np.zeros(ny//2)
+for i in range(ny//2):
+    Re_u[i] = np.mean(u_var, axis=1)[i]/(u_fr*u_fr)
+Re_v = np.zeros(ny//2)
+for i in range(ny//2):
+    Re_v[i] = np.mean(v_var, axis=1)[i]/(u_fr*u_fr)
+Re_uv_t = np.zeros(ny//2)
+for i in range(ny//2):
+    Re_uv_t[i] = np.mean(uv_cov, axis=1)[i]/(u_fr*u_fr)
+Re_uv_b = np.zeros(ny//2)
+for i in range(ny//2):
+    Re_uv_b[i] = np.mean(uv_cov, axis=1)[ny-1-i]/(u_fr*u_fr)
+ref = np.zeros(ny//2)
+#Question 3.b) Solved at the plotting moment
+#Question 3.c) Discussed at the final document
+#Question 3.d) Explained at the final document
+
+#Question 4.a) 2D TKE
+k2c = 0.5*(u_var+v_var)
+#Question 4.b) 3D TKE
+w_var = v_var
+k = 0.5*(u_var+v_var+w_var)
+#Question 4.c) Colormeshs and wall-normal TKE profile
+ky2c = 0.5*(np.mean(u_var,axis=1)+np.mean(v_var,axis=1))
+ky = 0.5*(np.mean(u_var,axis=1)+np.mean(v_var,axis=1)+np.mean(w_var,axis=1))
+#Question 4.d) Discussed at the final document
+
+#Question 5.a) dU(y)/dy
+dudy = np.zeros(ny)
+for i in range(ny-2):
+    dudy[i+1] = (uy[i+2]-uy[i])/(y[i+2]-y[i])
+dudy[0] = (uy[1]-uy[0])/(y[1]-y[0])
+dudy[ny-1] = (uy[ny-2]-uy[ny-1])/(y[ny-2]-y[ny-1])
+test = np.gradient(uy,y)
+#Question 5.b) TKE production
+uv_covy = np.mean(uv_cov, axis=1)
+Pk = -uv_covy*dudy
+#Question 5.c) Wall units production
+Pk_half = np.zeros(ny//2)
+for i in range(ny//2):
+    Pk_half[i] = Pk[i]
+Pkplus = Pk_half*vi/(u_fr**4)
+#Question 5.d) Region of maximum production, solved in previous questions
+
+#Question 6.a) Streamwise velocity evolution in a fixed location:
+u_evo = np.zeros(nt)
+for i in range(nt):
+    u_evo[i] = np.mean(u[int(np.ceil(0.05*ny)),int(np.ceil(0.05*nx)),0:i+1])
+t = np.zeros(nt)
+for i in range(nt):
+    t[i] = i+1
+#Question 6.b) Streamwise velocity evolution in all streamwise position
+u_evo_all = np.zeros(nt)
+all_streamwise = np.mean(u, axis=1)
+for i in range(nt):
+    u_evo_all[i] = np.mean(all_streamwise[int(np.ceil(0.05*ny)),0:i+1])
+#Question 6.c) Discussed at the final document
+#Question 6.d) Explained at the final document
+
+#Plotting the results for every question:
+print()
+
+#1.a) Plotting u(x,y) at the initial instant and averaged in time
+figu, axu = plt.subplots(1,2, sharey=True, figsize=(11,4))
+u_min = min(np.min(u[:,:,0]),np.min(av_u))
+u_max = max(np.max(u[:,:,0]),np.max(av_u))
+
+imageU = axu[0].pcolormesh(x, y, u[:, :, 0], vmin=u_min, vmax=u_max)
+axu[0].set_title('u at initial instant')
+axu[0].set_xlabel('x [m]')
+axu[0].set_ylabel('y [m]')
+
+imageAvU = axu[1].pcolormesh(x, y, av_u, vmin=u_min, vmax=u_max)
+axu[1].set_title('u time average')
+axu[1].set_xlabel('x [m]')
+
+colorbarU = figu.colorbar(imageAvU, ax=axu)
+colorbarU.set_label('u [m/s]')
+print(f'u max value: {np.max(u[:,:,0]):.3f}')
+print(f'u min value: {np.min(u[:,:,0]):.3f}')
+print(f'<u> max value: {np.max(av_u):.3f}')
+print(f'<u> min value: {np.min(av_u):.3f}')
+plt.show()
+print()
+
+#1.a) Plotting v(x,y) at the initial instant and averaged in time
+figv, axv = plt.subplots(1,2, sharey=True, figsize=(11,4))
+v_lim = max(np.max(np.abs(v[:, :, 0])), np.max(np.abs(av_v)))
+
+imageV = axv[0].pcolormesh(x, y, v[:, :, 0], vmin=-v_lim, vmax=v_lim, cmap='coolwarm')
+axv[0].set_title('v at initial instant')
+axv[0].set_xlabel('x [m]')
+axv[0].set_ylabel('y [m]')
+
+imageAvV = axv[1].pcolormesh(x, y, av_v, vmin=-v_lim, vmax=v_lim, cmap='coolwarm')
+axv[1].set_title('v time average')
+axv[1].set_xlabel('x [m]')
+
+colorbarV = figv.colorbar(imageAvV, ax=axv)
+colorbarV.set_label('v [m/s]')
+print(f'v max value: {np.max(v[:,:,0]):.3f}')
+print(f'v min value: {np.min(v[:,:,0]):.3f}')
+print(f'<v> max value: {np.max(av_v):.2e}')
+print(f'<v> min value: {np.min(av_v):.2e}')
+plt.show()
+print()
+
+#1.a) Plotting v(x,y) averaged in time with it's own adequated scale
+plt.figure(figsize=(8,4))
+av_v_lim = np.max(np.abs(av_v))
+av_v_solo = plt.pcolormesh(x, y, av_v, vmin=-av_v_lim, vmax=av_v_lim, cmap='coolwarm')
+plt.title('v time average')
+plt.xlabel('x [m]')
+plt.ylabel('y [m]')
+colorbar_av_v_solo = plt.colorbar(av_v_solo, format='%.2e')
+colorbar_av_v_solo.set_label('v [m/s]')
+plt.show()
+
+#1.b) Plotting fluctuations at initial instant
+figf, axf = plt.subplots(1,2, figsize=(11,4), sharey=True)
+f_lim = max(np.max(np.abs(uf[:, :, 0])),np.max(np.abs(vf[:, :, 0])))
+
+imageFu = axf[0].pcolormesh(x, y, uf[:, :, 0], cmap='coolwarm', vmax=f_lim, vmin=-f_lim)
+axf[0].set_title("u' at initial instant")
+axf[0].set_xlabel('x [m]')
+axf[0].set_ylabel('y [m]')
+
+imageFv = axf[1].pcolormesh(x, y, vf[:, :, 0], cmap='coolwarm', vmax=f_lim, vmin=-f_lim)
+axf[1].set_title("v' at initial instant")
+axf[1].set_xlabel('x [m]')
+
+colorbarFv = figf.colorbar(imageFv, ax=axf[1])
+colorbarFv.set_label("v' [m/s]")
+print(f"u' max value: {np.max(uf[:,:,0]):.3f}")
+print(f"u' min value: {np.min(uf[:,:,0]):.3f}")
+print(f"v' max value: {np.max(vf[:,:,0]):.3f}")
+print(f"v' min value: {np.min(vf[:,:,0]):.3f}")
+plt.show()
+print()
+
+#1.c) Plotting velocities variances
+figvar, axvar = plt.subplots(1,2, figsize=(11,4), sharey=True)
+
+imagevaru = axvar[0].pcolormesh(x, y, u_var[:, :])
+axvar[0].set_title("u' variance")
+axvar[0].set_xlabel('x [m]')
+axvar[0].set_ylabel('y [m]')
+
+imagevarv = axvar[1].pcolormesh(x, y, v_var[:, :], cmap='Blues_r')
+axvar[1].set_title("v' variance")
+axvar[1].set_xlabel('x [m]')
+
+colorbarvaru = figvar.colorbar(imagevaru, ax=axvar[0])
+colorbarvaru.set_label("u' variance [(m/s)^2]")
+colorbarvarv = figvar.colorbar(imagevarv, ax=axvar[1])
+colorbarvarv.set_label("v' variance [(m/s)^2]")
+print(f"<u'2> max value: {np.max(u_var[:,:]):.3f}")
+print(f"<u'2> min value: {np.min(u_var[:,:]):.3f}")
+print(f"<v'2> max value: {np.max(v_var[:,:]):.3f}")
+print(f"<v'2> min value: {np.min(v_var[:,:]):.3f}")
+plt.show()
+print()
+
+#1.c) Plotting u, v covariance
+uvcov_lim = np.max(np.abs(uv_cov[:, :]))
+plt.figure(figsize=(8,4))
+imageuvcov = plt.pcolormesh(x, y, uv_cov[:,:], cmap='coolwarm', vmax=uvcov_lim, vmin=-uvcov_lim)
+colorbaruvcov = plt.colorbar(imageuvcov)
+colorbaruvcov.set_label('covariance (u,v) [(m/s)^2]')
+plt.xlabel('x [m]')
+plt.ylabel('y [m]')
+plt.title("u'v' covariance")
+print(f"<u'v'> max value: {np.max(uv_cov[:,:]):.3f}")
+print(f"<u'v'> min value: {np.min(uv_cov[:,:]):.3f}")
+plt.show()
+print()
+
+#1.d) Has been already plotted in thre previous blocks
+#1.e) Time-averaged velocity fluctuations
+print(f"<u'> = {uf_mean:.2e}")
+print(f"<v'> = {vf_mean:.2e}")
+if abs(uf_mean) > 1.00e-14 or abs(vf_mean) > 1.00e-14:
+    if uf_mean <= 1.00e-14:
+        print("Problems with <u'>")
+    elif vf_mean <= 1.00e-14:
+        print("Problems with <v'>")
+    else:
+        print("Problems with both <u'> and <v'>")
+else:
+    print("Both <u'> and <v'> are null")
+print()
+
+#2.a) Velocity profile U(y)
+plt.figure(figsize=(8,4))
+plt.plot(uy, y, marker='.')
+plt.xlabel('<u> [m/s]')
+plt.ylabel('y [m]')
+plt.title('Velocity profile U(y)')
+plt.show()
+
+#2.b) Friction velocity u*
+print(f'Friction velocity: {u_fr:.3f} m/s')
+print()
+
+#2.c) Dimensionless wall coordinates
+plt.plot(yplus, vsc_sbl, color='r', linestyle='--', label='Viscous sublayer')
+plt.plot(yplus, log_law, color='b', linestyle='--', label='Log law')
+plt.plot(yplus, Uplus, label='Calculated U+', color='k', marker='.')
+plt.axvline(x=5, color='m', linestyle='--', linewidth=0.5)
+plt.axvline(x=30, color='m', linestyle='--', linewidth=0.5)
+plt.text(5.3, 1, r'5', color='m')
+plt.text(32, 1, r'30', color='m')
+plt.xscale('log')
+plt.xlabel('y+')
+plt.ylabel('U+')
+plt.legend()
+plt.title('Calculated U+ in comparison to classical approaches')
+plt.show()
+
+#3.a) Reynolds stresses components
+plt.plot(yplus, Re_u, color='k', label="<u'^2>/(u*^2)", marker='.')
+plt.plot(yplus, Re_v, color='b', label="<v'^2>/(v*^2)", marker='.')
+plt.plot(yplus, Re_uv_b, color='r', label="<u'v'>/(u*^2), bottom", marker='.')
+plt.plot(yplus, Re_uv_t, color='m', label="<u'v'>/(u*^2), top", marker='.')
+plt.plot(yplus, ref, color='gray', linestyle='--')
+plt.ylim(-1,8)
+plt.xlim(0,400)
+plt.xlabel('y+')
+plt.ylabel('U+')
+plt.legend()
+plt.title('Reynolds stresses components')
+
+#3.b) Locations of maximum variances
+for i in range(ny//2):
+    if Re_u[i] == np.max(Re_u):
+        print(f"Max <u'^2>/(u*^2): y+ = {yplus[i]:.3f}")
+for i in range(ny//2):
+    if Re_v[i] == np.max(Re_v):
+        print(f"Max <v'^2>/(u*^2): y+ = {yplus[i]:.3f}")
+for i in range(ny//2):
+    if Re_uv_t[i] == np.max(Re_uv_t):
+        print(f"Max abs[<u'v'>/(u*^2)]: y+ = {yplus[i]:.3f}")
+plt.show()
+
+#3.c) Discussed at the final document
+#3.d) Explained at the final document
+
+#4.a) 2D TKE, plotted in 4.b)
+#4.b) 3D TKE
+k2c_plot = k2c/(u_fr*u_fr)
+k_plot = k/(u_fr*u_fr)
+
+figk, axk = plt.subplots(1,2, figsize=(11,4), sharey=True)
+kmax = max(np.max(k2c_plot[:,:]),np.max(k_plot[:,:]))
+kmin = min(np.min(k2c_plot[:,:]),np.min(k_plot[:,:]))
+
+imagek2c = axk[0].pcolormesh(x, y, k2c_plot[:,:], vmin=kmin, vmax=kmax)
+axk[0].set_xlabel('x [m]')
+axk[0].set_ylabel('y [m]')
+axk[0].set_title("Non-dimensional 2D TKE (k/(u*^2))")
+
+imagek = axk[1].pcolormesh(x, y, k_plot[:,:], vmin=kmin, vmax=kmax)
+axk[1].set_xlabel('x [m]')
+axk[1].set_title("Non-dimensional 3D TKE (k/(u*^2))")
+
+colorbark = figk.colorbar(imagek, ax=axk[1])
+colorbark.set_label('k/(u*^2) [-]')
+
+print(f"2D k/(u*^2) max value: {np.max(k2c_plot[:,:]):.3f}")
+print(f"2D k/(u*^2) min value: {np.min(k2c_plot[:,:]):.3f}")
+print(f"3D k/(u*^2) max value: {np.max(k_plot[:,:]):.3f}")
+print(f"3D k/(u*^2) min value: {np.min(k_plot[:,:]):.3f}")
+plt.show()
+print()
+
+#4.c) Plotting TKE
+ky2c_plot = ky2c/(u_fr*u_fr)
+ky_plot = ky/(u_fr*u_fr)
+plt.figure(figsize=(8,4))
+plt.plot(ky2c_plot, y, label='2D k/(u*^2)', color='r', marker='.')
+plt.plot(ky_plot, y, label='3D (k/u*^2)', color='k', marker='.')
+plt.xlabel('k/(u*^2) [-]')
+plt.ylabel('y [m]')
+plt.title('Wall-normal TKE profile')
+plt.legend()
+plt.show()
+
+#4.d) Discussed at the final document
+
+#5.a)
+plt.figure(figsize=(8,4))
+plt.plot(dudy, y, marker='.')
+plt.xlabel('dU(y)/dy [s^-1]')
+plt.ylabel('y [m]')
+plt.title('Derivative of the U(y) profile')
+print(f"dU/dy max value: {np.max(dudy):.3f}")
+print(f"dU/dy min value: {np.min(abs(dudy)):.3f}")
+plt.show()
+print()
+
+#5.b)
+plt.figure(figsize=(8,4))
+plt.plot(Pk, y, marker='.')
+plt.xlabel('Pk [m^2/(s^3)]')
+plt.ylabel('y [m]')
+plt.title('TKE production (Pk) profile')
+for i in range(ny):
+    if Pk[i] == np.max(Pk):
+        print(f"Max Pk: {np.max(Pk):.3f} m^2/(s^3), in y = {y[i]:.2e} m")
+for i in range(ny):
+    if Pk[i] == np.min(Pk):
+        print(f"Min Pk: {np.min(abs(Pk)):.3f} m^2/(s^3), in y = {y[i]:.2e} m")
+plt.show()
+print()
+
+#5.c)
+plt.figure(figsize=(8,5))
+plt.plot(yplus, Pkplus, marker='.')
+plt.xscale('log')
+plt.xlabel('y+ [-]')
+plt.ylabel('Pk+ [-]')
+plt.title('Wall unit TKE production (Pk+) profile')
+for i in range(ny//2):
+    if Pkplus[i] == np.max(Pkplus):
+        print(f"Max Pk+: {np.max(Pkplus):.3f}, in y+ = {yplus[i]:.3f}")
+for i in range(ny//2):
+    if Pkplus[i] == np.min(Pkplus):
+        print(f"Min Pk+: {np.min(Pkplus):.3f}, in y+ = {yplus[i]:.3f}")
+plt.show()
+print()
+
+#5.d) Solved in the previous questions
+
+#6.a) Mean streamwise velocity evolution in a fixed location, plotted with 6.b)
+#6.b) Comparison to averaging over all streamwise positions
+plt.figure(figsize=(8,4))
+plt.plot(t, u_evo_all, color='r', linestyle='--', label=f'<u> averaged in x and y = {y[int(np.ceil(0.05*ny))]:.3f} m')
+plt.plot(t, u_evo, color='k', label=f'<u> in x = {x[int(np.ceil(0.05*nx))]:.3f} m and y = {y[int(np.ceil(0.05*ny))]:.5f} m')
+plt.xlabel('Samples used')
+plt.ylabel('<u> [m/s]')
+plt.ylim(0.0, max(np.max(u_evo),np.max(u_evo_all)))
+plt.title(f'<u> evolution with time for x = {x[int(np.ceil(0.05*nx))]:.3f} m and y = {y[int(np.ceil(0.05*ny))]:.5f} m\nin comparison to all streamwise positions averaged')
+plt.legend(loc='lower right')
+plt.show()
+print()
+
+#6.c) Discussed at the final document
+#6.d) Explained at the final document
